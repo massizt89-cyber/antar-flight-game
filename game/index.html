@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<!-- ANTAR — Kurir Udara Nusantara: game terbang 3D (three.js, chase view) — antar muatan antar-pulau.
+  3 SISTEM bernama: (1) Antar & Penilaian Pilotwings — drop parasut ke kolom hijau, mendarat di jalur
+  air dermaga, lewati ring emas, dinilai waktu + akurasi + kelembutan + sisa bensin jadi bintang 1-3;
+  (2) Radio Warung 88.4 FM + Langganan Tetap — Mbak Rini membacakan job, antar SEMPURNA 3x ke pelanggan
+  yang sama jadi langganan (tip +50% + kartu pos di Buku Tamu); (3) Monsun & Pasar Rempah — angin monsun
+  searah angin hemat bensin, dagang 9 muatan bernama (Kopi Gayo, Pala Banda, Cengkeh, Kain Tenun Sumba,
+  Garam Madura, Obat Herbal Jawa, Teh Bandung, Ikan Asin Bali, Kayu Cendana) antar 12 pulau, investasi
+  desa +10% upah/level, hangar 6 upgrade. Kampanye 7 rute bernama Jakarta-Bandung-Yogyakarta-Surabaya-
+  Bali-Lombok-Makassar-Banda + mode Endless; 8 pelanggan bernama; 3 jenis job (hop pendek, haul rapuh,
+  storm run 2x upah). -->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANTAR — Kurir Udara Nusantara</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #87bfe8;
+    font-family: 'Segoe UI', Verdana, sans-serif; color: #fff8e0; }
+  #game-container { position: fixed; inset: 0; }
+  canvas { display: block; }
+  .hud { position: fixed; z-index: 5; text-shadow: 0 2px 8px rgba(0,0,0,.85);
+    user-select: none; pointer-events: none; }
+  #box-score { top: 14px; left: 18px; }
+  #hud-score { font-size: 26px; font-weight: bold; }
+  #box-score small, #box-money small { display: block; font-size: 11px; letter-spacing: 3px; opacity: .8; }
+  #box-money { top: 62px; left: 18px; font-size: 15px; font-weight: bold; }
+  #box-leg { top: 12px; left: 50%; transform: translateX(-50%); font-size: 22px; font-weight: bold; text-align: center; }
+  #box-timer { top: 42px; left: 50%; transform: translateX(-50%); font-size: 30px; font-weight: bold; color: #ffd23c; }
+  #hud-combo { top: 84px; left: 50%; transform: translateX(-50%); font-size: 22px; font-weight: bold;
+    color: #ffd23c; opacity: 0; transition: opacity .15s; }
+  #hud-combo.hot { opacity: 1; }
+  .instruments { top: 14px; right: 18px; display: flex; gap: 10px; }
+  .inst { background: rgba(10, 30, 50, .72); border: 2px solid #ffd23c; border-radius: 10px;
+    padding: 6px 12px; text-align: center; min-width: 76px; }
+  .inst small { display: block; font-size: 10px; letter-spacing: 2px; color: #ffd23c; }
+  .inst span { font-size: 21px; font-weight: bold; color: #fff8e0; }
+  #box-compass { left: 50%; transform: translateX(-50%); bottom: 58px; width: 300px; height: 30px;
+    background: rgba(10, 30, 50, .72); border: 2px solid #ffd23c; border-radius: 8px; overflow: hidden; }
+  #hud-compass-strip { position: absolute; top: 11px; left: 0; height: 16px; }
+  #hud-compass-strip span { position: absolute; top: 0; font-size: 12px; font-weight: bold;
+    text-align: center; transform: translateX(-50%); }
+  #hud-compass-strip span.card { color: #ffd23c; font-size: 14px; }
+  #hud-compass-caret { position: absolute; left: 50%; top: -2px; transform: translateX(-50%);
+    color: #ffd23c; font-size: 13px; }
+  #box-fuel { left: 18px; bottom: 76px; width: 230px; }
+  .fuel-bar { height: 14px; background: rgba(0,0,0,.55); border-radius: 7px; overflow: hidden; margin-top: 4px; }
+  #hud-fuel-fill { height: 100%; width: 100%; background: #58d868; }
+  #hud-fuel-text, #hud-wind-text { font-size: 13px; font-weight: bold; letter-spacing: 1px; }
+  #box-wind { left: 18px; bottom: 30px; font-size: 15px; font-weight: bold; }
+  #hud-wind-arrow { display: inline-block; font-size: 22px; color: #7df0ff; margin-right: 6px; }
+  #box-cargo { right: 18px; bottom: 76px; text-align: right; font-size: 15px; font-weight: bold; }
+  #box-dest { right: 18px; bottom: 52px; text-align: right; font-size: 15px; font-weight: bold; color: #ffd23c; }
+  #box-stars { right: 18px; bottom: 28px; text-align: right; font-size: 13px; letter-spacing: 2px; }
+  #box-radio { left: 50%; transform: translateX(-50%); bottom: 14px; width: 560px; max-width: 92vw;
+    background: rgba(20, 16, 8, .72); border: 1px solid #c8903c; border-radius: 8px;
+    padding: 7px 12px; font-size: 13.5px; text-align: center; }
+  #hud-radio b { color: #ffb13c; }
+  #overlay-debrief { justify-content: flex-start; background: radial-gradient(ellipse at center, rgba(8,30,60,.78) 0%, rgba(8,30,60,.95) 100%); }
+  .overlay { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; color: #fff8e0;
+    background: radial-gradient(ellipse at center, rgba(8,30,60,.42) 0%, rgba(8,30,60,.82) 100%);
+    padding: 8px 20px; overflow-y: auto; }
+  .overlay h1 { font-size: 92px; margin: 0; letter-spacing: 16px; color: #ffd23c; font-family: Georgia, serif;
+    text-shadow: 0 0 30px rgba(255,210,60,.8), 0 5px 0 rgba(0,0,0,.45); }
+  .overlay h2 { font-size: 24px; font-weight: normal; margin: 4px 0 2px; letter-spacing: 2px; }
+  .overlay p { font-size: 16px; margin: 4px 0; opacity: .95; max-width: 640px; line-height: 1.5; }
+  .overlay .brief { font-size: 18px; font-style: italic; color: #bfe3ff; }
+  .numbers { font-size: 26px; font-weight: bold; color: #ffd23c; letter-spacing: 2px; margin: 10px 0; }
+  .big-btn { margin: 6px 6px 0; padding: 8px 28px; font-size: 17px; font-family: inherit; letter-spacing: 2px;
+    color: #1a1206; background: #ffd23c; border: none; border-radius: 999px; cursor: pointer;
+    box-shadow: 0 0 22px rgba(255,210,60,.6); }
+  .big-btn:hover { background: #ffe27a; }
+  .ghost-btn { background: rgba(255,255,255,.14); color: #fff8e0; box-shadow: none; border: 2px solid #fff8e0; }
+  .hidden { display: none !important; }
+  .stars-big { font-size: 38px !important; letter-spacing: 8px; color: #ffd23c; margin: 0; }
+  .pay-line { font-size: 16px !important; font-weight: bold; color: #7df0ff; }
+  .score-parts { font-size: 14px !important; opacity: .85; }
+  .panel { background: rgba(10, 26, 46, .82); border: 1px solid #3a6a9a; border-radius: 12px;
+    padding: 6px 14px; margin: 5px 0; max-width: 680px; width: 92%; text-align: left; }
+  .panel h3 { margin: 2px 0 5px; color: #ffd23c; letter-spacing: 2px; font-size: 15px; }
+  .market-grid { display: flex; flex-direction: column; gap: 3px; }
+  .market-row { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+  .market-row span:first-child { flex: 1; }
+  .market-row button, .panel button { padding: 3px 10px; font-size: 12px; cursor: pointer;
+    background: #ffd23c; border: none; border-radius: 6px; font-weight: bold; color: #1a1206; }
+  .market-row button[disabled] { background: #777; color: #ddd; cursor: default; }
+  .wallet-line { font-size: 14px; color: #7df0ff; margin-top: 5px; }
+  .job-card { background: rgba(10, 26, 46, .85); border: 2px solid #ffd23c; border-radius: 14px;
+    padding: 16px 20px; margin: 8px; width: 250px; cursor: pointer; text-align: left; }
+  .job-card:hover { background: rgba(30, 60, 100, .9); transform: translateY(-2px); }
+  .job-card h3 { margin: 0 0 6px; color: #ffd23c; font-size: 19px; }
+  .job-card p { font-size: 14px; margin: 4px 0; }
+  .job-meta { font-weight: bold; color: #7df0ff; }
+  .job-cust { font-style: italic; color: #ffe9a8; }
+  #jobs-cards { display: flex; flex-wrap: wrap; justify-content: center; }
+  .route-row { display: flex; gap: 14px; justify-content: space-between; width: 560px; max-width: 92vw;
+    font-size: 15px; padding: 5px 4px; border-bottom: 1px solid rgba(255,255,255,.18); }
+  .route-row span:nth-child(2) { flex: 1; text-align: left; }
+  .postcard { background: #fff8e0; color: #2a1a06; border-radius: 10px; padding: 12px 16px;
+    margin: 8px; max-width: 480px; text-align: left; transform: rotate(-1deg); }
+  .popup { position: fixed; z-index: 6; color: #ffd23c; font-size: 24px; font-weight: bold;
+    text-shadow: 0 2px 8px rgba(0,0,0,.9); pointer-events: none; transform: translate(-50%,-50%);
+    animation: floatUp .9s ease-out forwards; }
+  @keyframes floatUp { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -46px; } }
+  #test-status { display: none; position: fixed; left: 8px; bottom: 6px; z-index: 20; color: #9fd8a8;
+    font: 12px monospace; background: rgba(0,0,0,.55); padding: 3px 8px; border-radius: 4px; }
+  #errors { display: none; position: fixed; right: 8px; bottom: 6px; z-index: 20; color: #ff9a9a;
+    font: 12px monospace; background: rgba(0,0,0,.55); padding: 3px 8px; border-radius: 4px; max-width: 55%; }
+</style>
+</head>
+<body>
+<div id="game-container"></div>
+
+<div id="box-score" class="hud"><small>DOMPET + SKOR</small><span id="hud-score">Rp0rb</span></div>
+<div id="box-money" class="hud"><span id="hud-money">SKOR 0 · ANTAR 0x</span></div>
+<div id="box-leg" class="hud"><span id="hud-leg">LEG 1/7</span></div>
+<div id="box-timer" class="hud"><span id="hud-timer">0:00</span></div>
+<div id="hud-combo" class="hud">KOMBO RING ×2</div>
+<div class="hud instruments">
+  <div class="inst"><small>ALTITUDE</small><span id="hud-alt">0 m</span></div>
+  <div class="inst"><small>SPEED</small><span id="hud-spd">0 km/j</span></div>
+  <div class="inst"><small>HEADING</small><span id="hud-hdg">0° U</span></div>
+</div>
+<div id="box-compass" class="hud"><div id="hud-compass-strip"></div><div id="hud-compass-caret">▼</div></div>
+<div id="box-fuel" class="hud"><span id="hud-fuel-text">BAHAN BAKAR 100%</span><div class="fuel-bar"><div id="hud-fuel-fill"></div></div></div>
+<div id="box-wind" class="hud"><span id="hud-wind-arrow">➤</span><span id="hud-wind-text">MONSUN 0 m/s</span></div>
+<div id="box-cargo" class="hud"><span id="hud-cargo">MUATAN: —</span></div>
+<div id="box-dest" class="hud"><span id="hud-dest">TUJUAN: —</span></div>
+<div id="box-stars" class="hud"><span id="hud-stars-line">BINTANG RUTE: ·······</span></div>
+<div id="box-radio" class="hud"><span id="hud-radio-line">RADIO WARUNG 88.4 FM — Mbak Rini: …</span></div>
+
+<div id="overlay-start" class="overlay">
+  <h1>ANTAR</h1>
+  <h2>Kurir udara antar-pulau di langit Nusantara</h2>
+  <p class="numbers">7 RUTE &middot; 12 PULAU &middot; 9 MUATAN &middot; 6 UPGRADE &middot; 3 SISTEM</p>
+  <p class="brief">Drop parasut ke kolom hijau, mendarat di jalur air dermaga, lewati ring emas — sambil dengerin Radio Warung dan dagang rempah antar-pulau.</p>
+  <p>W/S throttle &middot; A/D belok &middot; Shift naik / Ctrl turun &middot; Spasi lepas parasut &middot; Klik = lepas parasut &middot; R = ulangi</p>
+  <div>
+    <button class="big-btn" id="btn-start">✈ TERBANG</button>
+    <button class="big-btn ghost-btn" id="btn-routes">PETA RUTE</button>
+    <button class="big-btn ghost-btn" id="btn-guestbook">BUKU TAMU</button>
+    <button class="big-btn ghost-btn" id="btn-how">CARA MAIN</button>
+  </div>
+</div>
+
+<div id="overlay-jobs" class="overlay hidden">
+  <h2 id="jobs-title">LEG 1/7</h2>
+  <p class="brief" id="jobs-sub"></p>
+  <p>Pilih satu job — papan tawaran dari Radio Warung:</p>
+  <div id="jobs-cards"></div>
+</div>
+
+<div id="overlay-debrief" class="overlay hidden">
+  <div id="debrief-body" style="display:flex;flex-direction:column;align-items:center;width:100%"></div>
+</div>
+
+<div id="overlay-end" class="overlay hidden">
+  <h1 id="end-title">KAMPANYE SELESAI!</h1>
+  <h2 id="end-sub">Langit Nusantara sudah terhubung.</h2>
+  <p id="end-stats"></p>
+  <div>
+    <button class="big-btn" id="btn-endless">MODE ENDLESS</button>
+    <button class="big-btn ghost-btn" id="btn-restart">MAIN LAGI (R)</button>
+  </div>
+</div>
+
+<div id="overlay-routes" class="overlay hidden">
+  <div id="routes-body"></div>
+  <button class="big-btn" id="btn-routes-close">KEMBALI</button>
+</div>
+
+<div id="overlay-guestbook" class="overlay hidden">
+  <div id="guestbook-body"></div>
+  <button class="big-btn" id="btn-guestbook-close">KEMBALI</button>
+</div>
+
+<div id="overlay-how" class="overlay hidden">
+  <h2>CARA MAIN — ANTAR</h2>
+  <p><b>1. Pilih job</b> di papan tawaran (hop pendek / haul panjang / storm run).<br>
+  <b>2. Terbang</b> ke pulau tujuan: W/S throttle, A/D belok, Shift naik, Ctrl turun.<br>
+  <b>3. Lewati ring emas</b> untuk kombo — tiap ring +Rp50 &times; kombo.<br>
+  <b>4. Antar:</b> Spasi = lepas parasut ke kolom hijau; atau mendarat pelan di jalur air dermaga (muatan rapuh).<br>
+  <b>5. Dinilai</b> seperti Pilotwings: waktu + akurasi + kelembutan + sisa bensin → bintang 1–3.<br>
+  <b>6. Monsun:</b> terbang searah angin hemat bensin, melawan angin boros — lihat panah angin di HUD.<br>
+  <b>7. Pasar Rempah:</b> beli murah di pulau penghasil, jual mahal di pulau yang butuh. Investasi desa naikkan upah 10%/level.<br>
+  <b>8. Langganan Tetap:</b> antar SEMPURNA 3&times; ke pelanggan yang sama → tip +50% + kartu pos di Buku Tamu.</p>
+  <button class="big-btn" id="btn-how-close">KEMBALI</button>
+</div>
+
+<div id="test-status"></div>
+<div id="errors"></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="src/data.js"></script>
+<script src="src/world.js"></script>
+<script src="src/plane.js"></script>
+<script src="src/flight.js"></script>
+<script src="src/jobs.js"></script>
+<script src="src/market.js"></script>
+<script src="src/radio.js"></script>
+<script src="src/hud.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/main.js"></script>
+<script>initGame();</script>
+</body>
+</html>
