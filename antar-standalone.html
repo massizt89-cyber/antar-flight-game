@@ -56,36 +56,36 @@
     background: rgba(20, 16, 8, .72); border: 1px solid #c8903c; border-radius: 8px;
     padding: 7px 12px; font-size: 13.5px; text-align: center; }
   #hud-radio b { color: #ffb13c; }
-  #overlay-debrief { justify-content: flex-start; }
+  #overlay-debrief { justify-content: flex-start; background: radial-gradient(ellipse at center, rgba(8,30,60,.78) 0%, rgba(8,30,60,.95) 100%); }
   .overlay { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
     align-items: center; justify-content: center; text-align: center; color: #fff8e0;
     background: radial-gradient(ellipse at center, rgba(8,30,60,.42) 0%, rgba(8,30,60,.82) 100%);
-    padding: 20px; overflow-y: auto; }
+    padding: 8px 20px; overflow-y: auto; }
   .overlay h1 { font-size: 92px; margin: 0; letter-spacing: 16px; color: #ffd23c; font-family: Georgia, serif;
     text-shadow: 0 0 30px rgba(255,210,60,.8), 0 5px 0 rgba(0,0,0,.45); }
-  .overlay h2 { font-size: 24px; font-weight: normal; margin: 8px 0 4px; letter-spacing: 2px; }
-  .overlay p { font-size: 16px; margin: 6px 0; opacity: .95; max-width: 640px; line-height: 1.5; }
+  .overlay h2 { font-size: 24px; font-weight: normal; margin: 4px 0 2px; letter-spacing: 2px; }
+  .overlay p { font-size: 16px; margin: 4px 0; opacity: .95; max-width: 640px; line-height: 1.5; }
   .overlay .brief { font-size: 18px; font-style: italic; color: #bfe3ff; }
   .numbers { font-size: 26px; font-weight: bold; color: #ffd23c; letter-spacing: 2px; margin: 10px 0; }
-  .big-btn { margin: 8px 6px 0; padding: 13px 34px; font-size: 19px; font-family: inherit; letter-spacing: 2px;
+  .big-btn { margin: 6px 6px 0; padding: 8px 28px; font-size: 17px; font-family: inherit; letter-spacing: 2px;
     color: #1a1206; background: #ffd23c; border: none; border-radius: 999px; cursor: pointer;
     box-shadow: 0 0 22px rgba(255,210,60,.6); }
   .big-btn:hover { background: #ffe27a; }
   .ghost-btn { background: rgba(255,255,255,.14); color: #fff8e0; box-shadow: none; border: 2px solid #fff8e0; }
   .hidden { display: none !important; }
-  .stars-big { font-size: 64px !important; letter-spacing: 10px; color: #ffd23c; margin: 0; }
-  .pay-line { font-size: 20px !important; font-weight: bold; color: #7df0ff; }
+  .stars-big { font-size: 38px !important; letter-spacing: 8px; color: #ffd23c; margin: 0; }
+  .pay-line { font-size: 16px !important; font-weight: bold; color: #7df0ff; }
   .score-parts { font-size: 14px !important; opacity: .85; }
   .panel { background: rgba(10, 26, 46, .82); border: 1px solid #3a6a9a; border-radius: 12px;
-    padding: 12px 18px; margin: 10px 0; max-width: 680px; width: 92%; text-align: left; }
-  .panel h3 { margin: 4px 0 8px; color: #ffd23c; letter-spacing: 2px; font-size: 16px; }
-  .market-grid { display: flex; flex-direction: column; gap: 4px; }
-  .market-row { display: flex; gap: 10px; align-items: center; font-size: 14px; }
+    padding: 6px 14px; margin: 5px 0; max-width: 680px; width: 92%; text-align: left; }
+  .panel h3 { margin: 2px 0 5px; color: #ffd23c; letter-spacing: 2px; font-size: 15px; }
+  .market-grid { display: flex; flex-direction: column; gap: 3px; }
+  .market-row { display: flex; gap: 8px; align-items: center; font-size: 13px; }
   .market-row span:first-child { flex: 1; }
-  .market-row button, .panel button { padding: 4px 12px; font-size: 13px; cursor: pointer;
+  .market-row button, .panel button { padding: 3px 10px; font-size: 12px; cursor: pointer;
     background: #ffd23c; border: none; border-radius: 6px; font-weight: bold; color: #1a1206; }
   .market-row button[disabled] { background: #777; color: #ddd; cursor: default; }
-  .wallet-line { font-size: 14px; color: #7df0ff; margin-top: 8px; }
+  .wallet-line { font-size: 14px; color: #7df0ff; margin-top: 5px; }
   .job-card { background: rgba(10, 26, 46, .85); border: 2px solid #ffd23c; border-radius: 14px;
     padding: 16px 20px; margin: 8px; width: 250px; cursor: pointer; text-align: left; }
   .job-card:hover { background: rgba(30, 60, 100, .9); transform: translateY(-2px); }
@@ -299,7 +299,8 @@ function upgradeById(id) {
 var WORLD = {
   scene: null, camera: null, renderer: null,
   clouds: [], rings: [], dropColumn: null, waterLane: null,
-  sun: null, sea: null, windsock: null, islandMeshes: {}
+  sun: null, sea: null, windsock: null, islandMeshes: {},
+  labelsHidden: false // true saat overlay tampil — label dunia tidak boleh tembus overlay
 };
 
 function makeGlowTexture() {
@@ -469,7 +470,11 @@ function makeTextSprite(text, color, fontPx) {
   x.shadowColor = 'rgba(0,0,0,0.85)'; x.shadowBlur = 10;
   x.fillStyle = color; x.fillText(text, 256, 64);
   var tex = new THREE.CanvasTexture(c);
-  return new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  // Papan nama harus selalu terbaca di screenshot: gambar di atas geometri 3D
+  // (depthTest mati — kolom drop translusen tidak boleh menutupi teks) dan
+  // tidak ikut kabut jarak jauh (fog mati — label pulau jauh tetap tegas).
+  return new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true,
+    depthWrite: false, depthTest: false, fog: false }));
 }
 
 function buildWindsock(x, z, windDirDeg) {
@@ -545,17 +550,28 @@ function updateWorld(dt, t, windVec) {
   });
   if (WORLD.dropColumn) WORLD.dropColumn.rotation.y = t * 0.5;
   // Papan nama pulau: sembunyikan bila posisinya dekat tepi layar — teks
-  // terpotong di tepi = bug yang terlihat di screenshot. Visual saja.
+  // terpotong di tepi = bug yang terlihat di screenshot. Margin 15% supaya
+  // label yang setengah terpotong di tepi kiri/kanan tidak lolos. Visual saja.
+  // Juga sembunyikan semua label saat overlay tampil (label tembus overlay
+  // semi-transparan = artefak hantu di shot title/routes/debrief).
+  // R4.1: sembunyikan juga label yang lebar layarnya < 85 px (tidak terbaca).
+  // Terukur di framing cover: SUMBA 66–77 px (disembunyikan), MADURA 98–121 px
+  // dan YOGYAKARTA 176–279 px (tetap tampil). Lebar dihitung dari proyeksi
+  // setengah lebar sprite (13 unit sepanjang sumbu kanan kamera).
   if (WORLD.camera && WORLD.islandMeshes) {
     var vw = window.innerWidth, vh = window.innerHeight;
-    var wp = new THREE.Vector3();
+    var wp = new THREE.Vector3(), wp2 = new THREE.Vector3(), right = new THREE.Vector3();
     for (var nm in WORLD.islandMeshes) {
       var grp = WORLD.islandMeshes[nm];
       var lab = grp.userData && grp.userData.label;
       if (!lab) continue;
-      lab.getWorldPosition(wp); wp.project(WORLD.camera);
+      lab.getWorldPosition(wp);
+      right.setFromMatrixColumn(WORLD.camera.matrixWorld, 0);
+      wp2.set(wp.x + right.x * 13, wp.y + right.y * 13, wp.z + right.z * 13).project(WORLD.camera);
+      var wPx = Math.abs(((wp2.x * 0.5 + 0.5) * vw) - ((wp.clone().project(WORLD.camera).x * 0.5 + 0.5) * vw)) * 2;
+      wp.project(WORLD.camera);
       var sx = (wp.x * 0.5 + 0.5) * vw, sy = (-wp.y * 0.5 + 0.5) * vh;
-      lab.visible = (wp.z < 1) && sx > vw * 0.12 && sx < vw * 0.88 && sy > vh * 0.12 && sy < vh * 0.88;
+      lab.visible = !WORLD.labelsHidden && (wp.z < 1) && sx > vw * 0.15 && sx < vw * 0.85 && sy > vh * 0.15 && sy < vh * 0.85 && wPx >= 85;
     }
   }
 }
@@ -1030,9 +1046,19 @@ function updateHUD() {
   HUD.els.spd.textContent = Math.round(F.speed * 3.6) + ' km/j';
   var hdgDeg = ((Math.round(-F.heading * 180 / Math.PI) % 360) + 360) % 360;
   HUD.els.hdg.textContent = hdgDeg + '° ' + compass16(hdgDeg);
-  // Compass strip: geser supaya heading saat ini tepat di tengah (caret)
+  // Compass strip: geser supaya heading saat ini tepat di tengah (caret).
+  // Tick yang pusatnya <16px dari tepi strip disembunyikan — teks terpotong
+  // setengah di tepi strip = bug yang terlihat di screenshot cover.
   var strip = document.getElementById('hud-compass-strip');
-  if (strip) strip.style.transform = 'translateX(' + (-570 - hdgDeg * 2) + 'px)';
+  if (strip) {
+    var tx = -570 - hdgDeg * 2;
+    strip.style.transform = 'translateX(' + tx + 'px)';
+    for (var ci = 0; ci < strip.children.length; ci++) {
+      var spn = strip.children[ci];
+      var cx = parseFloat(spn.style.left) + tx;
+      spn.style.visibility = (cx < 16 || cx > 284) ? 'hidden' : '';
+    }
+  }
   var fuelPct = Math.max(0, Math.round(F.fuel / F.fuelMax * 100));
   HUD.els['fuel-fill'].style.width = fuelPct + '%';
   HUD.els['fuel-fill'].style.background = fuelPct > 40 ? '#58d868' : (fuelPct > 20 ? '#ffb13c' : '#ff4a3c');
@@ -1086,6 +1112,9 @@ function showOverlay(id) {
   // tembus lewat overlay debrief yang semi-transparan.
   var hideHud = !!id;
   document.querySelectorAll('.hud').forEach(function (el) { el.style.display = hideHud ? 'none' : ''; });
+  // Label pulau 3D juga disembunyikan saat overlay tampil — dengan depthTest
+  // mati label jadi terang dan makin tembus overlay semi-transparan.
+  if (typeof WORLD !== 'undefined') WORLD.labelsHidden = hideHud;
 }
 
 function projectToScreen(p) {
@@ -1548,8 +1577,9 @@ function renderGuestbook() {
 }
 
 // Mode screenshot "cruise": staging khusus jepret — simulasikan leg 1 sampai
-// antar selesai (autopilot), lalu leg 2 sampai ring pertama terlewati, supaya
-// cover menunjukkan game yang SUDAH berjalan (SKOR >0, dompet >0, SPD jelajah).
+// antar selesai (autopilot), lalu leg 2 sampai ring KEDUA terlewati, supaya
+// cover menunjukkan game yang SUDAH berjalan (SKOR >0, dompet >0, SPD jelajah)
+// PLUS momen kombo ×2 yang asli (SKOR 718 + popup RING!).
 // HANYA jalan saat ?shot=cruise; tidak menyentuh tuning/mekanik/scoring/selftest.
 function setupCruiseShot() {
   startCampaign(); openJobs(); beginLeg('hop');
@@ -1560,9 +1590,34 @@ function setupCruiseShot() {
   GAME.state.legIndex = 1;
   openJobs(); beginLeg('hop');
   var s0 = GAME.state.score, m = 0;
-  while (GAME.state.score <= s0 && GAME.state.phase === 'fly' && m < 24000) { stepGame(1 / 60, m / 60); m++; }
+  // R4.1: staging leg 2 sampai ring KEDUA terlewati (dulu: ring pertama).
+  // Alasan: popup "RING! KOMBO ×2" hanya hidup 0,9 dtk, sementara mode live
+  // merangkak (~0,28x wall di SwiftShader) — timing tangkapan wall-clock
+  // 4,5–9 dtk semuanya mendarat SEBELUM ring 2 (SKOR tetap 618). Staging
+  // yang menentukan momen jepret secara deterministik, bukan lotre wall-clock.
+  while (GAME.state.score <= s0 + 50 && GAME.state.phase === 'fly' && m < 24000) { stepGame(1 / 60, m / 60); m++; }
+  // Ring 2 lolos ASLI = skor naik tepat +150 (ring 1 +50, ring 2 +100),
+  // ringsPassed 2, DAN cincinnya hijau (bukan abu-abu = dilewati paksa 25 dtk).
+  var ring2 = null;
+  WORLD.rings.forEach(function (r) { if (r.userData.index === 2) ring2 = r; });
+  var ring2ok = !!ring2 && ring2.userData.passed && ring2.material.color.getHex() === 0x4dff7a &&
+    GAME.state.score === s0 + 150 && FLIGHT.ringsPassed === 2;
   GAME.selftest = false;
   updateHUD();
+  // Popup yang tercipta selama staging sudah kedaluwarsa saat first paint
+  // (timer hapus 900 ms berjalan sejak dibuat) — buang semuanya, lalu buat
+  // SATU popup segar untuk event ring 2 yang baru saja terjadi di staging
+  // ini, dengan nilai ASLI (kombo ×2, +Rp100, posisi cincin 2). Animasinya
+  // mulai sesudah staging, selaras dengan momen jepret. Bila ring 2 tidak
+  // lolos asli, tidak ada popup palsu — cover tetap seperti R4.
+  document.querySelectorAll('.popup').forEach(function (d) { d.remove(); });
+  if (ring2ok) {
+    var combo2 = GAME.state.combo, bonus2 = 50 * combo2;
+    setTimeout(function () {
+      var sp2 = projectToScreen(ring2.position);
+      popupScore('RING! KOMBO ×' + combo2 + '  +Rp' + bonus2, sp2.x, sp2.y, '#ffd23c');
+    }, 150);
+  }
   var el = document.getElementById('test-status');
   if (el) el.textContent = 'CRUISE leg1ok=' + leg1ok + ' leg=' + (GAME.state.legIndex + 1) +
     ' score=' + GAME.state.score + ' wallet=' + MARKET.wallet +

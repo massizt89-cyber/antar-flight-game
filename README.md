@@ -1,62 +1,40 @@
 # ANTAR — Kurir Udara Nusantara
 
-Game penerbangan 3D (three.js + WebGL): jadi kurir udara antar-pulau di langit
-Nusantara — ambil job di papan tawaran, terbang menembus ring, lepas parasut
-ke kolom hijau, mendarat pelan di dermaga. Ada pasar rempah (beli-jual muatan),
-investasi desa, upgrade hangar, radio warung, dan monsun yang mengubah angin.
+![ANTAR](screenshots/1-cover.jpg)
 
-Entri kompetisi make.fun — bounty flight game $500, ronde 1–3 (versi final
-ronde 3 disubmit 27 Nov 2026).
+A 3D browser flight game (Three.js + WebGL): fly an inter-island courier
+plane across the Nusantara sky — take jobs from the board, thread the rings,
+drop cargo by parachute into the green column, and land gently at the dock.
+Includes a spice market, village investment, hangar upgrades, warung radio,
+and a monsoon that shifts the wind. The in-game text is Indonesian.
 
-## Mainkan
+**Play it:** https://massizt89-cyber.github.io/antar-flight-game/antar-standalone.html
+— one self-contained HTML file, no server or install needed. You can also
+download `antar-standalone.html` and open it in any modern browser.
 
-Satu file HTML yang bisa dimainkan dengan **dobel-klik di komputer mana pun** —
-tanpa server, tanpa install, tanpa internet.
+## Controls
 
-Buka `antar-standalone.html` di browser (Chrome/Edge/Firefox). Klik **✈ TERBANG**,
-pilih job di papan tawaran, lalu terbang.
+- **W/S** throttle · **A/D** turn · **Shift** climb / **Ctrl** descend
+- **Space** (or click) — drop the parachute into the green column
+- Land slowly on the dock water lane for fragile cargo · **R** restart
+- WebGL must be enabled.
 
-- **W/S** throttle · **A/D** belok · **Shift** naik / **Ctrl** turun
-- **Spasi** (atau klik) = lepas parasut ke kolom hijau
-- Mendarat pelan di jalur air dermaga untuk muatan rapuh · **R** = ulangi
-- WebGL harus aktif di browser (kalau layar hitam, nyalakan akselerasi
-  perangkat keras di pengaturan browser).
+## Run from source
 
-## Isi repo
+```
+node serve.ts        # serves game/ on http://localhost:8080
+# or: python3 -m http.server -d game 8080
+python3 build_standalone.py   # rebuild antar-standalone.html from game/
+```
 
-- `antar-standalone.html` — 687.896 byte, game lengkap dalam satu file
-- `screenshots/1-cover.jpg` — cover: pesawat menembus ring hijau (KOMBO ×2),
-  HUD ALT/SPD/HDG + compass strip
-- `screenshots/2-play.jpg` — layar hasil delivery "SEMPURNA!" 3 bintang +
-  pasar rempah Bandung
-- `build_standalone.py` — skrip pembangun (reproducible)
-- `LICENSE` — MIT
+## About this archive
 
-## Asal file
+Entry for the make.fun "Make the best flight game" bounty, November 2026.
+This repository now contains the **judged final version (round 4.1)**,
+archived as judged: final rank **385**, judge score **60.61%**, $0 — it did
+not reach a paid place. An earlier round 3 standalone lived here before;
+the standalone file has been rebuilt from the final code by pure inlining
+(`build_standalone.py`), so the play link above runs the final version.
 
-Dibangun 27 Nov 2026 dari entri kompetisi
-(`~/workspace/makefun/flight-game-20261126/`, commit `0b9ab83` — ronde 3,
-versi final yang disubmit).
-**Bukan bagian dari entri** — repo entri tidak diubah sama sekali.
-
-Isinya = `game/index.html` persis, dengan 11 script eksternalnya di-inline
-dalam urutan yang sama: three.min.js, data, world, plane, flight, jobs,
-market, radio, hud, audio, main. Nol perubahan gameplay/tuning.
-Dibangun ulang oleh `build_standalone.py` (baca repo saja, tulis ke sini).
-
-## Verifikasi (headless Chrome + SwiftShader, via file://)
-
-Self-test `?selftest=1` — angka IDENTIK dengan repo:
-
-| job | steps | delivered | bintang | skor | dompet | ring | fuel | err |
-|-----|-------|-----------|---------|------|--------|------|------|-----|
-| hop | 864 | ya | ★★ | 568 | Rp60rb | 3/3 | 81 | none |
-| haul | 2192 | ya | ★★ | 567 | Rp95rb | 3/3 | 44 | none |
-| storm | 864 | ya | ★★ | 568 | Rp120rb | 3/3 | 81 | none |
-
-Perubahan ronde 2–3 hanya cover/HUD/dossier (index.html, hud.js, main.js,
-world.js); logika flight/jobs tidak berubah, jadi angka self-test di atas
-tetap berlaku untuk build ini.
-
-Screenshot (dilihat langsung): cover mid-flight + layar hasil delivery
-SEMPURNA 3 bintang (pasar rempah, investasi desa, hangar — tanpa teks debug).
+Game code: MIT (see `LICENSE`). Three.js is MIT; see
+`THIRD_PARTY_NOTICES.md`.
